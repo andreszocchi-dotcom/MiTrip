@@ -7,7 +7,7 @@ import { countDays, formatDateRange, formatDay, formatTime } from "@/lib/dates";
 import { googleMapsUrl } from "@/lib/maps";
 import { sortPlansByTime } from "@/lib/plan-order";
 import { planTypeOf } from "@/lib/plan-types";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { airlineOf, flightOf, formatFlight } from "@/lib/flights";
 import { isPdfTicket, isWalletPass } from "@/lib/tickets";
 import { themeOf } from "@/lib/themes";
@@ -19,9 +19,7 @@ export const metadata: Metadata = { title: "Save as PDF · MiTrip" };
 export default async function PrintTripPage({ params }: PageProps<"/trips/[id]/print">) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }

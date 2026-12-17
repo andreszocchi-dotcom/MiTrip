@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/page-hero";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { updateTrip } from "../../actions";
 import { TripForm } from "../../trip-form";
 
@@ -10,9 +10,7 @@ export const metadata: Metadata = { title: "Edit trip · MiTrip" };
 export default async function EditTripPage({ params }: PageProps<"/trips/[id]/edit">) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
 
   const { data: trip } = await supabase
     .from("trips")

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Join a trip · MiTrip" };
 
@@ -10,9 +10,7 @@ export const metadata: Metadata = { title: "Join a trip · MiTrip" };
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   const { code } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(`/join/${code}`)}`);
   }

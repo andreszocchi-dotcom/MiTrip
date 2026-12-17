@@ -5,26 +5,28 @@ import { InstallHint } from "@/components/install-hint";
 import { PageHero } from "@/components/page-hero";
 import { TripCard } from "@/components/trip-card";
 import { todayIso } from "@/lib/dashboard-stats";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My trips · MiTrip" };
 
 export default async function TripsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }
 
   // Row Level Security returns only trips I own or was invited to.
-  const { data: trips } = await supabase
+  const { data: trips, error } = await supabase
     .from("trips")
     .select("id, name, start_date, end_date, theme, owner_id, timezone, place_name, days(id, date, timezone), trip_stars(user_id)")
     .order("start_date")
     .order("date", { referencedTable: "days" });
 
+  // A failed load must not look like "no trips yet": show the error page.
+  if (error) {
+    throw new Error(`Couldn't load trips: ${error.message}`);
+  }
   const all = trips ?? [];
   const today = todayIso();
   const current = all.filter((t) => t.end_date >= today);

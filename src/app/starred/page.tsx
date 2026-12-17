@@ -4,16 +4,14 @@ import { PlanCard } from "@/components/plan-card";
 import { PageHero } from "@/components/page-hero";
 import { TripCard } from "@/components/trip-card";
 import { formatDay, formatTime } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { themeOf } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Starred · MiTrip" };
 
 export default async function StarredPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }

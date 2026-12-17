@@ -3,6 +3,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseUnavailable } from "@/lib/supabase/unavailable";
+
+const UNAVAILABLE =
+  "MiTrip can't reach its database right now, so you can't log in or sign up. Your trips are safe. Please try again in a few minutes.";
 
 export type AuthFormState = { error?: string; email?: string } | undefined;
 
@@ -34,6 +38,9 @@ export async function signUp(
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({ email, password });
+  if (isSupabaseUnavailable(error)) {
+    return { error: UNAVAILABLE, email };
+  }
   if (error) {
     const alreadyExists = /already registered/i.test(error.message);
     return {
@@ -60,6 +67,9 @@ export async function logIn(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (isSupabaseUnavailable(error)) {
+    return { error: UNAVAILABLE, email };
+  }
   if (error) {
     return {
       error: "That email and password don't match. Try again or sign up.",

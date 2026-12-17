@@ -6,7 +6,7 @@ import { PageHero } from "@/components/page-hero";
 import { PlanCard } from "@/components/plan-card";
 import { formatDay, formatTime } from "@/lib/dates";
 import { PLAN_TYPES } from "@/lib/plan-types";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { themeOf } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Search · MiTrip" };
@@ -28,9 +28,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const sort = one(params.sort) === "newest" ? "newest" : "date";
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }

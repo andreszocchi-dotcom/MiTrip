@@ -11,7 +11,7 @@ import { formatDay, formatTime } from "@/lib/dates";
 import { airlineOf, flightOf, flightStatusUrl, formatFlight } from "@/lib/flights";
 import { googleMapsUrl } from "@/lib/maps";
 import { planTypeOf } from "@/lib/plan-types";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { T, themeOf, tripScope } from "@/lib/themes";
 import { isPdfTicket, isWalletPass } from "@/lib/tickets";
 import { deletePlan } from "../../../plan-actions";
@@ -22,9 +22,7 @@ export const metadata: Metadata = { title: "Plan · MiTrip" };
 export default async function PlanPage({ params }: PageProps<"/trips/[id]/plans/[planId]">) {
   const { id, planId } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }

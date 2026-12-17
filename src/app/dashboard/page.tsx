@@ -5,7 +5,7 @@ import { PageHero } from "@/components/page-hero";
 import { TripScene } from "@/components/trip-scene";
 import { computeDashboardStats, todayIso } from "@/lib/dashboard-stats";
 import { formatDateRange } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { T, themeOf, tripScope } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Dashboard · MiTrip" };
@@ -23,9 +23,7 @@ function BigNumber({ label, value }: { label: string; value: string }) {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }

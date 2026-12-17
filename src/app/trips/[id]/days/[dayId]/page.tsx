@@ -18,7 +18,7 @@ import { placeOf, placesForDays, shortPlace } from "@/lib/places";
 import { forecastFor } from "@/lib/weather";
 import { planTypeOf } from "@/lib/plan-types";
 import { sortPlansByTime } from "@/lib/plan-order";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { T, themeOf, tripScope } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Day · MiTrip" };
@@ -26,9 +26,7 @@ export const metadata: Metadata = { title: "Day · MiTrip" };
 export default async function DayPage({ params }: PageProps<"/trips/[id]/days/[dayId]">) {
   const { id, dayId } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser(supabase);
   if (!user) {
     redirect("/login");
   }
