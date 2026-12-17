@@ -1,0 +1,55 @@
+# Free Supabase projects pause after about 7 days with no use, and a paused
+# live project means no one can open their trips (see
+# prompts/database-unavailable.md). This job asks each project for one row
+# twice a week so neither goes 7 days without a visit. It reads the trips
+# table with the publishable key, so it needs no password: Row Level Security
+# returns nothing to a visitor who isn't logged in, but the database still
+# counts the request as use.
+#
+# If a project doesn't answer (already paused, or its settings are wrong), the
+# job fails and GitHub emails you. Restore the project in the Supabase
+# dashboard, then run this job again from the Actions tab.
+#
+# Scheduled jobs run only from main, and GitHub turns them off in a repository
+# with no commits for 60 days; it emails you first, and one click turns it back on.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    # Mondays and Thursdays at 14:17 UTC. Twice a week rather than once, so a
+    # late or skipped run never leaves a 7-day gap.
+    - cron: "17 14 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Visit each Supabase project
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [live, test]
+    steps:
+      - name: Ask for one row
+        env:
+          # live: repository secrets LIVE_SUPABASE_URL and
+          # LIVE_SUPABASE_PUBLISHABLE_KEY (the same values as Vercel's
+          # NEXT_PUBLIC_SUPABASE_*). test: the "MiTrip test" secrets the
+          # Checks workflow already uses.
+          URL: ${{ matrix.project == 'live' && secrets.LIVE_SUPABASE_URL || secrets.TEST_SUPABASE_URL }}
+          KEY: ${{ matrix.project == 'live' && secrets.LIVE_SUPABASE_PUBLISHABLE_KEY || secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::warning::No ${{ matrix.project }} Supabase settings in this repository's secrets, so this project was skipped."
+            exit 0
+          fi
+          status=$(curl -sS -o response.txt -w "%{http_code}" --max-time 30 \
+            -H "apikey: $KEY" \
+            "$URL/rest/v1/trips?select=id&limit=1")
+          echo "${{ matrix.project }} project answered HTTP $status"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::The ${{ matrix.project }} Supabase project didn't answer normally (HTTP $status). It may be paused: restore it in the Supabase dashboard."
+            head -c 300 response.txt
+            exit 1
+          fi
